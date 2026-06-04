@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>TeckNet VPN — Túnel Seguro</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #050b14;
+  --bg2: #071020;
+  --glass: rgba(10,20,38,0.72);
+  --glass-border: rgba(0,210,255,0.14);
+  --accent: #00d4ff;
+  --accent2: #7c3aed;
+  --success: #10b981;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --txt: #e8f0ff;
+  --txt2: #8ba4c8;
+  --txt3: #4a6080;
+  --card: rgba(8,16,30,0.8);
+  --rad: 24px;
+}
+
+body {
+  background: var(--bg);
+  color: var(--txt);
+  font-family: 'Rajdhani', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+body::after {
+  content: '';
+  position: fixed;
+  top: -30%;
+  left: -20%;
+  width: 80%;
+  height: 80%;
+  background: radial-gradient(ellipse, rgba(0,100,180,0.07) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.particle {
+  position: fixed;
+  background: rgba(0,212,255,0.18);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  animation: floatP 18s infinite linear;
+}
+@keyframes floatP {
+  0%   { transform: translateY(105vh) rotate(0deg);   opacity: 0; }
+  8%   { opacity: 0.6; }
+  92%  { opacity: 0.4; }
+  100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+}
+
+.app {
+  position: relative;
+  z-index: 2;
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── HEADER ── */
+header {
+  padding: 14px 20px;
+  background: rgba(4,9,18,0.88);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--glass-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+.logo { display: flex; align-items: center; gap: 12px; }
+.logo-mark {
+  width: 42px; height: 42px;
+  background: linear-gradient(135deg, rgba(0,212,255,0.2), rgba(124,58,237,0.3));
+  border: 1px solid rgba(0,212,255,0.4);
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; color: var(--accent);
+  box-shadow: 0 0 16px rgba(0,212,255,0.2), inset 0 0 12px rgba(0,212,255,0.05);
+}
+.logo-text {
+  font-weight: 700; font-size: 20px; letter-spacing: 3px;
+  background: linear-gradient(135deg, #ffffff 30%, var(--accent));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.logo-ver { font-size: 9px; font-family: 'JetBrains Mono', monospace; color: var(--accent); opacity: 0.7; letter-spacing: 2px; }
+
+.hdr-right { text-align: right; }
+.conn-badge {
+  font-family: 'JetBrains Mono', monospace; font-size: 10px;
+  background: rgba(0,0,0,0.5); padding: 5px 12px; border-radius: 40px;
+  border: 1px solid var(--glass-border); display: inline-flex; align-items: center; gap: 7px;
+}
+.conn-badge.live { border-color: var(--success); color: var(--success); box-shadow: 0 0 10px rgba(16,185,129,0.25); }
+.dot { width: 7px; height: 7px; background: #4a5568; border-radius: 50%; }
+.conn-badge.live .dot { background: var(--success); box-shadow: 0 0 6px var(--success); animation: blink 1.5s infinite; }
+@keyframes blink { 0%,100%{opacity:.4} 50%{opacity:1} }
+.hdr-timer { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--txt3); margin-top: 4px; }
+.hdr-timer.live { color: var(--accent); }
+
+/* ── TABS ── */
+.tabs {
+  display: flex;
+  background: rgba(4,9,18,0.75);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--glass-border);
+  position: sticky; top: 70px; z-index: 29;
+}
+.tab {
+  flex: 1; padding: 13px 0;
+  background: transparent; border: none; border-bottom: 2px solid transparent;
+  color: var(--txt3); font-family: 'Rajdhani', sans-serif;
+  font-weight: 600; font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase;
+  cursor: pointer; transition: all 0.2s;
+}
+.tab.on { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-dot { display: inline-block; width: 5px; height: 5px; background: var(--accent); border-radius: 50%; margin-left: 4px; vertical-align: middle; opacity: 0; transition: opacity 0.2s; }
+.tab-dot.show { opacity: 1; }
+
+/* ── SECTIONS ── */
+.sec { display: none; flex: 1; padding: 24px 18px 100px; animation: fadeIn 0.3s ease; }
+.sec.on { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.lbl {
+  font-size: 10px; letter-spacing: 2.5px; text-transform: uppercase;
+  color: var(--accent); margin-bottom: 16px; display: flex; align-items: center; gap: 10px;
+}
+.lbl::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(0,212,255,0.3), transparent); }
+
+/* ── VPN HERO ── */
+.vpn-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 0 24px;
+}
+
+.orb-wrap {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.orb-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(0,212,255,0.18);
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  animation: spin 12s linear infinite;
+}
+.orb-ring.r1 { width: 190px; height: 190px; border-color: rgba(0,212,255,0.22); animation-duration: 9s; }
+.orb-ring.r2 { width: 210px; height: 210px; border-color: rgba(0,212,255,0.12); animation-duration: 14s; animation-direction: reverse; }
+.orb-ring.r3 { width: 230px; height: 230px; border-color: rgba(124,58,237,0.08); animation-duration: 20s; }
+.orb-ring.r1::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 1px dashed rgba(0,212,255,0.1);
+}
+@keyframes spin { 100% { transform: translate(-50%,-50%) rotate(360deg); } }
+
+.orb-body {
+  position: relative;
+  z-index: 2;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #0e1e35, #040a14);
+  border: 1.5px solid rgba(0,212,255,0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: all 0.4s cubic-bezier(0.2,0.9,0.4,1.1);
+  box-shadow:
+    0 0 0 8px rgba(0,212,255,0.04),
+    0 0 30px rgba(0,212,255,0.08),
+    inset 0 1px 0 rgba(255,255,255,0.05);
+}
+.orb-body:active { transform: scale(0.96); }
+.orb-body.connecting { animation: orbPulse 1.1s infinite; border-color: var(--accent); }
+.orb-body.connected {
+  border-color: var(--success);
+  box-shadow: 0 0 0 10px rgba(16,185,129,0.06), 0 0 40px rgba(16,185,129,0.25), inset 0 1px 0 rgba(255,255,255,0.06);
+}
+@keyframes orbPulse {
+  0%   { box-shadow: 0 0 0 0  rgba(0,212,255,0.35), inset 0 1px 0 rgba(255,255,255,0.04); }
+  50%  { box-shadow: 0 0 0 18px rgba(0,212,255,0), inset 0 1px 0 rgba(255,255,255,0.04); }
+  100% { box-shadow: 0 0 0 0  rgba(0,212,255,0), inset 0 1px 0 rgba(255,255,255,0.04); }
+}
+
+.orb-icon { font-size: 44px; line-height: 1; color: var(--accent); transition: color 0.3s; }
+.orb-body.connected .orb-icon { color: var(--success); }
+.orb-label { font-size: 11px; font-weight: 700; letter-spacing: 3px; color: var(--txt2); transition: color 0.3s; }
+.orb-body.connected .orb-label { color: var(--success); }
+
+.vpn-status {
+  font-size: 26px; font-weight: 700; letter-spacing: 3px;
+  margin-top: 22px; color: var(--txt);
+}
+.vpn-status.connected { color: var(--success); text-shadow: 0 0 12px rgba(16,185,129,0.4); }
+.vpn-status.connecting { color: var(--warning); }
+
+.vpn-sub {
+  font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  color: var(--txt3); display: flex; gap: 20px; margin-top: 8px;
+}
+.active-pill {
+  background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.3);
+  border-radius: 40px; padding: 5px 16px; font-size: 11px; font-family: 'JetBrains Mono', monospace;
+  display: none; align-items: center; gap: 8px; margin-top: 12px; color: var(--accent);
+}
+.active-pill.show { display: inline-flex; }
+
+/* ── AUTH BADGE ── */
+.auth-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: 'JetBrains Mono', monospace; font-size: 10px;
+  padding: 4px 12px; border-radius: 40px; margin-top: 8px;
+  background: rgba(124,58,237,0.1); border: 1px solid rgba(124,58,237,0.3);
+  color: #a78bfa;
+}
+.auth-badge.key-auth { background: rgba(16,185,129,0.1); border-color: rgba(16,185,129,0.3); color: var(--success); }
+.auth-badge.pass-auth { background: rgba(245,158,11,0.1); border-color: rgba(245,158,11,0.3); color: var(--warning); }
+
+/* ── STATS GRID ── */
+.stats-grid {
+  display: grid; grid-template-columns: repeat(4,1fr);
+  gap: 10px; margin-bottom: 24px;
+}
+.stat {
+  background: var(--card); border: 1px solid var(--glass-border);
+  border-radius: 20px; padding: 14px 6px; text-align: center;
+  transition: border-color 0.2s;
+}
+.stat.active { border-color: rgba(0,212,255,0.35); }
+.stat-v { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; color: var(--accent); }
+.stat-l { font-size: 9px; letter-spacing: 1px; color: var(--txt3); margin-top: 6px; }
+
+/* ── CONNECT BUTTON ── */
+.btn-wrapper { display: flex; justify-content: center; }
+.btn-connect {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-width: 200px; padding: 15px 36px;
+  border-radius: 60px;
+  background: linear-gradient(135deg, rgba(0,212,255,0.1), rgba(124,58,237,0.1));
+  border: 1px solid rgba(0,212,255,0.4);
+  font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 16px; letter-spacing: 2px;
+  color: var(--accent); cursor: pointer; transition: all 0.25s;
+  box-shadow: 0 0 20px rgba(0,212,255,0.1), inset 0 1px 0 rgba(255,255,255,0.04);
+}
+.btn-connect:hover:not(:disabled) {
+  background: rgba(0,212,255,0.18); border-color: var(--accent);
+  box-shadow: 0 0 30px rgba(0,212,255,0.25);
+  transform: translateY(-2px);
+}
+.btn-connect.connected {
+  color: var(--danger); border-color: rgba(239,68,68,0.5);
+  background: rgba(239,68,68,0.08);
+  box-shadow: 0 0 20px rgba(239,68,68,0.1);
+}
+.btn-connect:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ── TUNNEL TAB ── */
+.proto-row { display: flex; gap: 12px; margin-bottom: 22px; }
+.proto-btn {
+  flex: 1; padding: 11px; background: var(--card);
+  border: 1px solid var(--glass-border); border-radius: 40px;
+  font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500;
+  color: var(--txt2); cursor: pointer; transition: all 0.2s;
+}
+.proto-btn.on { background: rgba(0,212,255,0.12); border-color: var(--accent); color: var(--accent); }
+
+.dropzone {
+  border: 2px dashed rgba(0,212,255,0.2); border-radius: 26px; padding: 32px 16px;
+  text-align: center; background: var(--card); margin-bottom: 22px;
+  transition: all 0.2s; cursor: pointer; position: relative; overflow: hidden;
+}
+.dropzone::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 0%, rgba(0,212,255,0.04), transparent 60%);
+}
+.dropzone:hover, .dropzone.over { border-color: var(--accent); background: rgba(0,212,255,0.06); }
+.dz-icon { font-size: 44px; color: var(--accent); margin-bottom: 10px; opacity: 0.8; }
+.dz-title { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.dz-sub { font-size: 12px; color: var(--txt2); }
+.dz-exts { display: flex; gap: 10px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+.ext { background: rgba(0,212,255,0.08); border: 1px solid rgba(0,212,255,0.2); border-radius: 40px; padding: 4px 14px; font-size: 10px; color: var(--txt2); font-family: 'JetBrains Mono', monospace; }
+
+/* ── MANUAL FORM ── */
+.mform { background: var(--card); border: 1px solid var(--glass-border); border-radius: 26px; padding: 20px; margin-bottom: 22px; }
+.mform-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.mform-full { margin-bottom: 14px; }
+.fl { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--accent); display: block; margin-bottom: 6px; }
+.fl i { margin-right: 4px; }
+.fi, select.fi, textarea.fi {
+  width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(0,212,255,0.15);
+  border-radius: 16px; padding: 11px 14px; color: #fff;
+  font-family: 'JetBrains Mono', monospace; font-size: 12px; transition: border-color 0.2s;
+  appearance: none; -webkit-appearance: none;
+}
+.fi:focus { border-color: var(--accent); outline: none; background: rgba(0,0,0,0.7); }
+.fi::placeholder { color: #3a5070; }
+textarea.fi { resize: vertical; min-height: 70px; }
+select.fi option { background: #0a1828; color: #fff; }
+
+/* Password field wrapper */
+.pass-wrap { position: relative; }
+.pass-wrap .fi { padding-right: 44px; }
+.pass-toggle {
+  position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; cursor: pointer; color: var(--txt3);
+  font-size: 14px; padding: 4px; transition: color 0.2s;
+}
+.pass-toggle:hover { color: var(--accent); }
+
+/* Auth type toggle */
+.auth-type-row {
+  display: flex; gap: 8px; margin-bottom: 14px;
+}
+.auth-type-btn {
+  flex: 1; padding: 9px; background: var(--card);
+  border: 1px solid var(--glass-border); border-radius: 40px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 500;
+  color: var(--txt3); cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.auth-type-btn.on {
+  background: rgba(124,58,237,0.15); border-color: rgba(124,58,237,0.5); color: #a78bfa;
+}
+.auth-type-btn.on.key-mode {
+  background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.4); color: var(--success);
+}
+
+/* Section that toggles */
+.auth-section { transition: opacity 0.2s; }
+.auth-section.hidden { display: none; }
+
+/* Info note */
+.info-note {
+  background: rgba(0,212,255,0.06); border: 1px solid rgba(0,212,255,0.2);
+  border-radius: 16px; padding: 10px 14px; font-size: 11px; color: var(--txt2);
+  margin-bottom: 14px; display: flex; align-items: flex-start; gap: 8px; line-height: 1.5;
+}
+.info-note i { color: var(--accent); margin-top: 1px; flex-shrink: 0; }
+.warn-note {
+  background: rgba(245,158,11,0.07); border: 1px solid rgba(245,158,11,0.25);
+  border-radius: 16px; padding: 10px 14px; font-size: 11px; color: #d4a547;
+  margin-bottom: 14px; display: flex; align-items: flex-start; gap: 8px; line-height: 1.5;
+}
+.warn-note i { color: var(--warning); margin-top: 1px; flex-shrink: 0; }
+
+.btn-save {
+  background: linear-gradient(135deg, rgba(0,212,255,0.1), rgba(124,58,237,0.1));
+  border: 1px solid rgba(0,212,255,0.35); border-radius: 40px;
+  padding: 12px; color: var(--txt); font-family: 'Rajdhani', sans-serif;
+  font-weight: 700; font-size: 14px; letter-spacing: 1.5px;
+  width: 100%; margin-top: 10px; cursor: pointer; transition: all 0.2s;
+}
+.btn-save:hover { background: rgba(0,212,255,0.18); border-color: var(--accent); }
+
+/* File cards */
+.file-stack { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+.empty-state { text-align: center; padding: 32px; color: var(--txt3); font-size: 13px; }
+.empty-state i { font-size: 36px; margin-bottom: 10px; opacity: 0.4; display: block; }
+
+.fcard { background: var(--card); border-radius: 22px; border: 1px solid var(--glass-border); overflow: hidden; transition: border-color 0.2s; }
+.fcard.active-cfg { border-color: var(--success); background: rgba(16,185,129,0.04); }
+.fcard-head { display: flex; align-items: center; gap: 12px; padding: 14px; flex-wrap: wrap; }
+.fcard-ico {
+  width: 42px; height: 42px; background: rgba(0,212,255,0.1);
+  border: 1px solid rgba(0,212,255,0.2); border-radius: 16px;
+  display: flex; align-items: center; justify-content: center; font-size: 20px; color: var(--accent); flex-shrink: 0;
+}
+.fcard-info { flex: 1; min-width: 110px; }
+.fcard-name { font-weight: 700; font-size: 14px; word-break: break-all; }
+.fcard-meta { font-size: 10px; color: var(--txt3); margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+.fcard-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.fb {
+  padding: 6px 12px; border-radius: 30px; font-size: 11px; font-weight: 600;
+  background: transparent; border: 1px solid var(--glass-border); cursor: pointer; transition: all 0.15s;
+  color: var(--txt2); font-family: 'Rajdhani', sans-serif;
+}
+.fb:hover { border-color: var(--accent); color: var(--accent); }
+.fb-use.on { background: var(--success); color: #000; border-color: var(--success); }
+.fb-del { color: var(--danger) !important; border-color: rgba(239,68,68,0.4) !important; }
+.fb-del:hover { background: rgba(239,68,68,0.1) !important; }
+
+.parsed-params { padding: 10px 14px 14px; border-top: 1px solid var(--glass-border); }
+.pp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pp-item { background: rgba(0,0,0,0.3); border-radius: 14px; padding: 8px 12px; }
+.pp-key { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: var(--txt3); }
+.pp-val { font-family: 'JetBrains Mono', monospace; font-size: 12px; word-break: break-all; color: #c8d8f0; margin-top: 2px; }
+.pp-val.secure { color: var(--success); font-size: 11px; }
+.pp-val.no-auth { color: var(--danger); font-size: 11px; }
+.payload-box { grid-column: span 2; background: rgba(0,212,255,0.06); border: 1px solid rgba(0,212,255,0.15); border-radius: 14px; padding: 8px 12px; margin-top: 6px; }
+
+/* Export/Import */
+.export-import { display: flex; gap: 12px; margin: 20px 0 10px; }
+.export-import button {
+  flex: 1; background: rgba(0,212,255,0.07); border: 1px solid rgba(0,212,255,0.4);
+  border-radius: 40px; padding: 13px 10px; color: #fff;
+  font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 1px;
+  cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px;
+  box-shadow: 0 0 8px rgba(0,212,255,0.1);
+}
+.export-import button:hover { background: rgba(0,212,255,0.2); box-shadow: 0 0 18px rgba(0,212,255,0.3); transform: translateY(-2px); }
+.export-import button i { color: var(--accent); }
+
+/* ── TECKNET TAB ── */
+.tool-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; margin-bottom: 22px; }
+.tool-btn {
+  background: var(--card); border: 1px solid var(--glass-border); border-radius: 22px;
+  padding: 14px 12px; display: flex; align-items: center; gap: 12px;
+  cursor: pointer; transition: all 0.2s; color: var(--txt);
+  font-family: 'Rajdhani', sans-serif;
+}
+.tool-btn:hover { border-color: var(--accent); transform: translateY(-2px); background: rgba(0,212,255,0.08); }
+.tool-ico { font-size: 20px; color: var(--accent); flex-shrink: 0; }
+.tool-name { font-weight: 700; font-size: 14px; letter-spacing: 0.5px; }
+.tool-desc { font-size: 11px; color: var(--txt3); }
+
+.terminal {
+  background: #020810; border: 1px solid var(--glass-border); border-radius: 22px;
+  padding: 18px; font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  height: 280px; overflow-y: auto; line-height: 1.7; scroll-behavior: smooth;
+}
+.terminal::-webkit-scrollbar { width: 4px; }
+.terminal::-webkit-scrollbar-track { background: transparent; }
+.terminal::-webkit-scrollbar-thumb { background: rgba(0,212,255,0.2); border-radius: 4px; }
+.t-ps  { color: var(--accent); }
+.t-ok  { color: var(--success); }
+.t-err { color: var(--danger); }
+.t-inf { color: var(--warning); }
+.t-dim { color: var(--txt3); }
+
+#tTarget { background: rgba(0,0,0,0.6); color: #fff; }
+#tTarget::placeholder { color: #3a5070; }
+
+/* ── BOTTOM NAV ── */
+.bnav {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 480px;
+  background: rgba(3,7,14,0.92); backdrop-filter: blur(24px);
+  display: flex; border-top: 1px solid var(--glass-border);
+  padding: 8px 0 18px; z-index: 40;
+}
+.bni {
+  flex: 1; background: none; border: none; color: var(--txt3);
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  cursor: pointer; transition: color 0.2s; font-family: 'Rajdhani', sans-serif;
+}
+.bni.on { color: var(--accent); }
+.bni-icon { font-size: 22px; }
+.bni-label { font-size: 11px; font-weight: 600; letter-spacing: 1px; }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; top: 86px; left: 16px; right: 16px; max-width: 440px; margin: 0 auto;
+  background: rgba(8,16,30,0.95); border: 1px solid rgba(0,212,255,0.3);
+  padding: 12px 20px; border-radius: 50px; font-size: 13px; font-weight: 600; letter-spacing: 0.5px;
+  z-index: 200; transform: translateY(-16px); opacity: 0;
+  transition: all 0.2s; pointer-events: none; text-align: center;
+  backdrop-filter: blur(12px); color: #fff;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.ok  { border-color: rgba(16,185,129,0.5); }
+.toast.err { border-color: rgba(239,68,68,0.5); }
+
+/* ── MODAL ── */
+.modal-bg {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+  backdrop-filter: blur(14px); z-index: 300; display: none; align-items: flex-end;
+}
+.modal-bg.open { display: flex; }
+.modal {
+  background: #0a1428; width: 100%; border-radius: 28px 28px 0 0;
+  padding: 24px; max-height: 72vh; overflow: auto;
+  border: 1px solid rgba(0,212,255,0.2); border-bottom: none;
+}
+.modal-title { font-size: 15px; font-weight: 700; letter-spacing: 2px; color: var(--accent); margin-bottom: 14px; }
+.modal pre { font-family: 'JetBrains Mono', monospace; font-size: 11px; white-space: pre-wrap; color: #c8d8f0; line-height: 1.6; }
+.modal-close {
+  margin-top: 16px; background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.3);
+  padding: 10px 24px; border-radius: 40px; color: var(--txt); cursor: pointer;
+  font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 1px; transition: all 0.2s;
+}
+.modal-close:hover { background: rgba(0,212,255,0.2); }
+</style>
+</head>
+<body>
+
+<script>
+for(let i=0;i<28;i++){
+  const p=document.createElement('div'); p.className='particle';
+  const s=Math.random()*4+2;
+  p.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;animation-delay:${Math.random()*18}s;animation-duration:${11+Math.random()*14}s`;
+  document.body.appendChild(p);
+}
+</script>
+
+<div class="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-mark"><i class="fas fa-shield-halved"></i></div>
+      <div>
+        <div class="logo-text">TECKNET</div>
+        <div class="logo-ver">SECURE TUNNEL</div>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <div class="conn-badge" id="connBadge"><span class="dot"></span><span id="connLabel">OFFLINE</span></div>
+      <div class="hdr-timer" id="hdrTimer">—</div>
+    </div>
+  </header>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab on" id="tab-vpn"     onclick="switchTab('vpn')">VPN</button>
+    <button class="tab"    id="tab-tunnel"  onclick="switchTab('tunnel')">Tunnel <span class="tab-dot" id="tdot"></span></button>
+    <button class="tab"    id="tab-tecknet" onclick="switchTab('tecknet')">Tecknet</button>
+  </div>
+
+  <!-- ═══════ VPN ═══════ -->
+  <div class="sec on" id="sec-vpn">
+    <div class="vpn-hero">
+      <div class="orb-wrap" onclick="doConnect()">
+        <div class="orb-ring r1"></div>
+        <div class="orb-ring r2"></div>
+        <div class="orb-ring r3"></div>
+        <div class="orb-body" id="orbBody">
+          <div class="orb-icon" id="orbIcon"><i class="fas fa-lock"></i></div>
+          <div class="orb-label" id="orbLbl">LIGAR</div>
+        </div>
+      </div>
+
+      <div class="vpn-status" id="vpnStatus">DESCONECTADO</div>
+      <div class="vpn-sub">
+        <span id="vpnProto">Proto: —</span>
+        <span id="vpnSrv">Host: —</span>
+      </div>
+      <div class="active-pill" id="activePill">
+        <i class="fas fa-file-alt"></i>
+        <span id="pillName"></span>
+      </div>
+      <!-- NOVO: Badge de autenticação -->
+      <div class="auth-badge" id="authBadge" style="display:none">
+        <i class="fas fa-key"></i>
+        <span id="authBadgeTxt">—</span>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat"><div class="stat-v" id="st0">0 B/s</div><div class="stat-l"><i class="fas fa-arrow-down"></i> DOWN</div></div>
+      <div class="stat"><div class="stat-v" id="st1">0 B/s</div><div class="stat-l"><i class="fas fa-arrow-up"></i> UP</div></div>
+      <div class="stat"><div class="stat-v" id="st2">— ms</div><div class="stat-l"><i class="fas fa-tachometer-alt"></i> PING</div></div>
+      <div class="stat"><div class="stat-v" id="st3">0 MB</div><div class="stat-l"><i class="fas fa-database"></i> TOTAL</div></div>
+    </div>
+
+    <div class="btn-wrapper">
+      <button class="btn-connect" id="connBtn" onclick="doConnect()">
+        <i class="fas fa-plug" id="connBtnIcon"></i>
+        <span id="connBtnTxt">CONECTAR</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════ TUNNEL ═══════ -->
+  <div class="sec" id="sec-tunnel">
+    <div class="proto-row">
+      <button class="proto-btn on" id="pb-ssh"     onclick="setProto('SSH',this)"><i class="fab fa-ubuntu"></i> SSH Tunnel</button>
+      <button class="proto-btn"    id="pb-stunnel" onclick="setProto('STUNNEL',this)"><i class="fas fa-shield-virus"></i> SSH Stunnel</button>
+    </div>
+
+    <div class="dropzone" id="dz">
+      <input type="file" id="fInput" accept=".ssh,.conf,.ovpn,.key,.pem,.txt,.cfg,.stunnel,.ini" multiple style="display:none" onchange="loadFiles(this.files)">
+      <div class="dz-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+      <div class="dz-title">Carregar Configuração</div>
+      <div class="dz-sub">Arraste ou toque para selecionar</div>
+      <div class="dz-exts">
+        <span class="ext">.ssh</span><span class="ext">.stunnel</span><span class="ext">.conf</span><span class="ext">.ovpn</span><span class="ext">.pem</span><span class="ext">.key</span>
+      </div>
+    </div>
+
+    <div class="lbl"><i class="fas fa-edit"></i> Configuração Manual + Payload</div>
+    <div class="mform">
+
+      <!-- Host e Porta -->
+      <div class="mform-grid">
+        <div>
+          <label class="fl"><i class="fas fa-server"></i> Host / IP</label>
+          <input class="fi" id="mHost" placeholder="ex: 45.33.22.11">
+        </div>
+        <div>
+          <label class="fl"><i class="fas fa-hashtag"></i> Porta</label>
+          <input class="fi" id="mPort" placeholder="22" type="number">
+        </div>
+      </div>
+
+      <!-- Utilizador e Tipo -->
+      <div class="mform-grid">
+        <div>
+          <label class="fl"><i class="fas fa-user"></i> Utilizador</label>
+          <input class="fi" id="mUser" placeholder="root" value="root">
+        </div>
+        <div>
+          <label class="fl"><i class="fas fa-code-branch"></i> Tipo</label>
+          <select class="fi" id="mType">
+            <option value="ssh">SSH Tunnel</option>
+            <option value="stunnel">SSH Stunnel</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ══ AUTENTICAÇÃO (NOVO) ══ -->
+      <div class="mform-full">
+        <label class="fl"><i class="fas fa-shield-alt"></i> Tipo de Autenticação</label>
+        <div class="auth-type-row">
+          <button class="auth-type-btn on" id="authBtn-pass" onclick="setAuthType('password',this)">
+            <i class="fas fa-key"></i> Password
+          </button>
+          <button class="auth-type-btn" id="authBtn-key" onclick="setAuthType('keyfile',this)">
+            <i class="fas fa-file-code"></i> Chave Privada
+          </button>
+          <button class="auth-type-btn" id="authBtn-none" onclick="setAuthType('none',this)">
+            <i class="fas fa-unlock"></i> Sem Auth
+          </button>
+        </div>
+      </div>
+
+      <!-- Secção: Password -->
+      <div class="auth-section" id="auth-password">
+        <label class="fl"><i class="fas fa-lock"></i> Password SSH</label>
+        <div class="pass-wrap" style="margin-bottom:14px">
+          <input class="fi" id="mPassword" type="password" placeholder="••••••••••••">
+          <button class="pass-toggle" type="button" onclick="togglePassVis('mPassword',this)" tabindex="-1">
+            <i class="fas fa-eye"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Secção: Chave Privada -->
+      <div class="auth-section hidden" id="auth-keyfile">
+        <div class="info-note">
+          <i class="fas fa-info-circle"></i>
+          <span>Cole o conteúdo da chave privada (id_rsa / id_ed25519) ou carregue o ficheiro .pem / .key abaixo.</span>
+        </div>
+        <label class="fl"><i class="fas fa-file-code"></i> Chave Privada (PEM)</label>
+        <textarea class="fi" id="mPrivKey" rows="3" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----&#10;...&#10;-----END OPENSSH PRIVATE KEY-----" style="margin-bottom:10px"></textarea>
+        <label class="fl"><i class="fas fa-folder-open"></i> Ou carregue o ficheiro</label>
+        <input type="file" id="keyFileInput" accept=".pem,.key,.ppk" style="display:none" onchange="loadKeyFile(this)">
+        <button class="btn-save" style="margin-top:0;margin-bottom:14px" onclick="document.getElementById('keyFileInput').click()">
+          <i class="fas fa-upload"></i> Carregar Ficheiro de Chave
+        </button>
+        <div class="info-note" style="margin-bottom:0">
+          <i class="fas fa-fingerprint"></i>
+          <span>Passphrase da chave (se protegida):</span>
+        </div>
+        <div class="pass-wrap" style="margin-top:8px;margin-bottom:14px">
+          <input class="fi" id="mKeyPass" type="password" placeholder="Passphrase (opcional)">
+          <button class="pass-toggle" type="button" onclick="togglePassVis('mKeyPass',this)" tabindex="-1">
+            <i class="fas fa-eye"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Secção: Sem autenticação -->
+      <div class="auth-section hidden" id="auth-none">
+        <div class="warn-note">
+          <i class="fas fa-exclamation-triangle"></i>
+          <span><strong>Atenção:</strong> Conexão sem autenticação. Use apenas em servidores configurados para acesso anónimo ou com autenticação por IP.</span>
+        </div>
+      </div>
+
+      <!-- Payload -->
+      <div class="mform-full">
+        <label class="fl"><i class="fas fa-code"></i> Payload (HTTP Injection)</label>
+        <textarea class="fi" id="mPayload" rows="2" placeholder="GET / HTTP/1.1[crlf]Host: [host][crlf]X-Online-Host: [host]"></textarea>
+      </div>
+
+      <!-- UUID/SNI -->
+      <div class="mform-full">
+        <label class="fl"><i class="fas fa-fingerprint"></i> UUID / SNI (opcional)</label>
+        <input class="fi" id="mUUID" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+      </div>
+
+      <button class="btn-save" onclick="saveManual()"><i class="fas fa-save"></i> GUARDAR CONFIGURAÇÃO</button>
+    </div>
+
+    <div class="lbl"><i class="fas fa-archive"></i> Configurações Guardadas</div>
+    <div class="file-stack" id="fileStack">
+      <div class="empty-state"><i class="fas fa-folder-open"></i>Nenhuma configuração guardada</div>
+    </div>
+
+    <div class="export-import">
+      <button onclick="exportConfigs()"><i class="fas fa-lock"></i> Exportar</button>
+      <button onclick="importConfigs()"><i class="fas fa-unlock-alt"></i> Importar</button>
+    </div>
+  </div>
+
+  <!-- ═══════ TECKNET ═══════ -->
+  <div class="sec" id="sec-tecknet">
+    <div class="lbl"><i class="fas fa-crosshairs"></i> Alvo / Host</div>
+    <div style="display:flex;gap:12px;margin-bottom:22px;">
+      <input class="fi" id="tTarget" placeholder="ex: 8.8.8.8 ou site.com" style="flex:1">
+      <button class="btn-save" style="width:auto;padding:0 20px;margin:0" onclick="runCustom()"><i class="fas fa-play"></i></button>
+    </div>
+
+    <div class="lbl"><i class="fas fa-toolbox"></i> Ferramentas</div>
+    <div class="tool-grid">
+      <button class="tool-btn" onclick="runTool('ping')"><i class="fas fa-network-wired tool-ico"></i><div><div class="tool-name">Ping</div><div class="tool-desc">Medir latência</div></div></button>
+      <button class="tool-btn" onclick="runTool('dns')"><i class="fas fa-search tool-ico"></i><div><div class="tool-name">DNS Lookup</div><div class="tool-desc">Resolver domínio</div></div></button>
+      <button class="tool-btn" onclick="runTool('trace')"><i class="fas fa-map-marked-alt tool-ico"></i><div><div class="tool-name">Traceroute</div><div class="tool-desc">Rota de rede</div></div></button>
+      <button class="tool-btn" onclick="runTool('myip')"><i class="fas fa-globe tool-ico"></i><div><div class="tool-name">Meu IP</div><div class="tool-desc">IP público</div></div></button>
+      <button class="tool-btn" onclick="runTool('port')"><i class="fas fa-plug tool-ico"></i><div><div class="tool-name">Port Scan</div><div class="tool-desc">Portas abertas</div></div></button>
+      <button class="tool-btn" onclick="runTool('speed')"><i class="fas fa-tachometer-alt tool-ico"></i><div><div class="tool-name">Velocidade</div><div class="tool-desc">Down/Up speed</div></div></button>
+      <button class="tool-btn" onclick="runTool('sshcheck')"><i class="fas fa-key tool-ico"></i><div><div class="tool-name">SSH Check</div><div class="tool-desc">Verificar SSH</div></div></button>
+      <button class="tool-btn" onclick="runTool('clear')"><i class="fas fa-trash-alt tool-ico"></i><div><div class="tool-name">Limpar</div><div class="tool-desc">Apagar terminal</div></div></button>
+    </div>
+
+    <div class="lbl"><i class="fas fa-terminal"></i> Terminal</div>
+    <div class="terminal" id="terminal">
+      <div><span class="t-ps">tecknet@vpn</span>:~$ <span class="t-dim">sistema pronto</span></div>
+      <div><span class="t-inf">[INFO]</span> <span class="t-dim">selecione uma ferramenta acima</span></div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- BOTTOM NAV -->
+<div class="bnav">
+  <button class="bni on" id="bni-vpn"     onclick="switchTab('vpn')">    <i class="fas fa-shield-halved bni-icon"></i><span class="bni-label">VPN</span></button>
+  <button class="bni"    id="bni-tunnel"  onclick="switchTab('tunnel')"> <i class="fas fa-key bni-icon"></i><span class="bni-label">Tunnel</span></button>
+  <button class="bni"    id="bni-tecknet" onclick="switchTab('tecknet')"><i class="fas fa-microchip bni-icon"></i><span class="bni-label">Tecknet</span></button>
+</div>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modalBg" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-title"><i class="fas fa-file-code"></i> CONFIG RAW</div>
+    <pre id="modalBody"></pre>
+    <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i> Fechar</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ╔═══════════════════════════════════════════════════════════╗
+// ║              TECKNET VPN — JAVASCRIPT CORE               ║
+// ╚═══════════════════════════════════════════════════════════╝
+
+const state = {
+  tab: 'vpn',
+  proto: 'SSH',
+  files: [],
+  vpnState: 'off',
+  timer: 0,
+  totalBytes: 0,
+  timerIv: null,
+  statsIv: null,
+  authType: 'password',      // 'password' | 'keyfile' | 'none'
+  fakeIP: '197.' + rand(10,250) + '.' + rand(1,254) + '.' + rand(1,254),
+  vpnIP:  '10.'  + rand(0,30)  + '.' + rand(1,254) + '.' + rand(1,254),
+};
+
+function rand(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+function randIP(){ return `${rand(1,254)}.${rand(0,255)}.${rand(0,255)}.${rand(1,254)}`; }
+function uid(){ return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10); }
+function esc(s){ if(!s) return ''; return (''+s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+// ── Toast ──
+let _toastT;
+function toast(msg, type='inf'){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast show ${type}`;
+  clearTimeout(_toastT);
+  _toastT = setTimeout(()=>el.classList.remove('show'), 3000);
+}
+
+// ── Tab switching ──
+function switchTab(id){
+  state.tab = id;
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.bni').forEach(b=>b.classList.remove('on'));
+  document.getElementById('sec-'+id).classList.add('on');
+  document.getElementById('tab-'+id).classList.add('on');
+  document.getElementById('bni-'+id).classList.add('on');
+}
+
+// ── Protocol select ──
+function setProto(p, btn){
+  state.proto = p;
+  document.querySelectorAll('.proto-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  toast('Protocolo: '+p);
+}
+
+// ── Auth type toggle (NOVO) ──
+function setAuthType(type, btn){
+  state.authType = type;
+
+  // Atualizar botões
+  document.querySelectorAll('.auth-type-btn').forEach(b=>{
+    b.classList.remove('on','key-mode');
+  });
+  btn.classList.add('on');
+  if(type==='keyfile') btn.classList.add('key-mode');
+
+  // Mostrar/esconder secções
+  document.getElementById('auth-password').classList.toggle('hidden', type!=='password');
+  document.getElementById('auth-keyfile').classList.toggle('hidden',  type!=='keyfile');
+  document.getElementById('auth-none').classList.toggle('hidden',     type!=='none');
+}
+
+// ── Toggle visibilidade de password ──
+function togglePassVis(inputId, btn){
+  const inp = document.getElementById(inputId);
+  const icon = btn.querySelector('i');
+  if(inp.type==='password'){
+    inp.type = 'text';
+    icon.className = 'fas fa-eye-slash';
+  } else {
+    inp.type = 'password';
+    icon.className = 'fas fa-eye';
+  }
+}
+
+// ── Carregar ficheiro de chave ──
+function loadKeyFile(input){
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    document.getElementById('mPrivKey').value = e.target.result;
+    toast('Chave carregada: '+file.name, 'ok');
+  };
+  reader.readAsText(file);
+}
+
+// ── Config parser ──
+function parseConfig(raw){
+  let host='', port='22', payload='';
+  const lines = raw.split(/\r?\n/);
+  for(const ln of lines){
+    if(!host && /host[:=]\s*/i.test(ln)){ const m=ln.match(/host[:=]\s*([a-zA-Z0-9._-]+)/i); if(m) host=m[1]; }
+    if(!port && /port[:=]\s*/i.test(ln)){ const m=ln.match(/port[:=]\s*(\d+)/i); if(m) port=m[1]; }
+    if(!payload && /payload[:=]\s*/i.test(ln)){ const m=ln.match(/payload[:=]\s*(.+)/i); if(m) payload=m[1].trim(); }
+    if(!payload && /^(GET|POST|CONNECT)\s/i.test(ln.trim())) payload=ln.trim();
+  }
+  if(!host){
+    const im = raw.match(/\b(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\b/);
+    host = im ? im[1] : (raw.match(/\b([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z]{2,})+)\b/i)?.[0]||'vpn.tecknet.io');
+  }
+  return {host, port, payload};
+}
+
+// ── File loading ──
+function loadFiles(files){
+  Array.from(files).forEach(f=>{
+    if(state.files.find(x=>x.name===f.name)){ toast('Ficheiro já existe: '+f.name,'err'); return; }
+    const reader = new FileReader();
+    reader.onload = e=>{
+      const raw = e.target.result;
+      const {host,port,payload} = parseConfig(raw);
+      const isStunnel = f.name.toLowerCase().includes('stunnel')||raw.toLowerCase().includes('stunnel');
+
+      // Detectar se o ficheiro é uma chave privada
+      const isKeyFile = raw.includes('BEGIN') && (raw.includes('PRIVATE KEY') || raw.includes('RSA KEY') || raw.includes('OPENSSH'));
+      const authType = isKeyFile ? 'keyfile' : 'password';
+
+      addFile({name:f.name, size:(f.size/1024).toFixed(1)+' KB', type:isStunnel?'stunnel':'ssh',
+               host, port, payload, raw, manual:false,
+               authType, privKey: isKeyFile ? raw : '', password:''});
+      toast('Carregado: '+f.name, 'ok');
+    };
+    reader.onerror = ()=>toast('Erro ao ler: '+f.name,'err');
+    reader.readAsText(f);
+  });
+}
+
+function addFile(cfg){
+  cfg.id = uid(); cfg.active = false;
+  state.files.push(cfg); renderFiles(); updateTDot();
+}
+
+function renderFiles(){
+  const stack = document.getElementById('fileStack');
+  if(!stack) return;
+  if(state.files.length===0){
+    stack.innerHTML='<div class="empty-state"><i class="fas fa-folder-open"></i>Nenhuma configuração guardada</div>';
+    return;
+  }
+  stack.innerHTML='';
+  state.files.forEach(f=>{
+    const div = document.createElement('div');
+    div.className = 'fcard'+(f.active?' active-cfg':'');
+    const ico = f.type==='stunnel' ? 'fa-shield-virus' : 'fa-key';
+
+    // Badge de autenticação
+    let authDisplay = '';
+    if(f.authType==='keyfile' && f.privKey){
+      authDisplay = `<span class="pp-val secure"><i class="fas fa-file-code"></i> Chave Privada</span>`;
+    } else if(f.authType==='password' && f.password){
+      authDisplay = `<span class="pp-val secure"><i class="fas fa-lock"></i> Password definida</span>`;
+    } else if(f.authType==='none'){
+      authDisplay = `<span class="pp-val" style="color:var(--warning)"><i class="fas fa-unlock"></i> Sem autenticação</span>`;
+    } else {
+      authDisplay = `<span class="pp-val no-auth"><i class="fas fa-exclamation-circle"></i> Sem credenciais</span>`;
+    }
+
+    const payloadRow = f.payload ? `
+      <div class="payload-box">
+        <div class="pp-key"><i class="fas fa-code"></i> PAYLOAD</div>
+        <div class="pp-val">${esc(f.payload.substring(0,80))}${f.payload.length>80?'…':''}</div>
+      </div>` : '';
+
+    div.innerHTML=`
+      <div class="fcard-head">
+        <div class="fcard-ico"><i class="fas ${ico}"></i></div>
+        <div class="fcard-info">
+          <div class="fcard-name">${esc(f.name)}</div>
+          <div class="fcard-meta">${esc(f.type.toUpperCase())} · ${esc(f.size||'manual')}</div>
+        </div>
+        <div class="fcard-btns">
+          <button class="fb" onclick="viewFile('${f.id}')"><i class="fas fa-eye"></i></button>
+          <button class="fb fb-use ${f.active?'on':''}" onclick="useFile('${f.id}')">${f.active?'ATIVO':'USAR'}</button>
+          <button class="fb fb-del" onclick="delFile('${f.id}')"><i class="fas fa-trash"></i></button>
+        </div>
+      </div>
+      <div class="parsed-params">
+        <div class="pp-grid">
+          <div class="pp-item"><div class="pp-key">host</div><div class="pp-val">${esc(f.host||'—')}</div></div>
+          <div class="pp-item"><div class="pp-key">porta</div><div class="pp-val">${esc(f.port||'22')}</div></div>
+          <div class="pp-item"><div class="pp-key">utilizador</div><div class="pp-val">${esc(f.user||'root')}</div></div>
+          <div class="pp-item"><div class="pp-key">autenticação</div>${authDisplay}</div>
+          ${payloadRow}
+        </div>
+      </div>`;
+    stack.appendChild(div);
+  });
+}
+
+function useFile(id){
+  state.files.forEach(f=>f.active=(f.id===id));
+  const f = state.files.find(f=>f.id===id);
+  renderFiles();
+  if(f){
+    toast('Config ativa: '+f.name,'ok');
+    if(state.vpnState==='on') updateVpnInfo(f);
+  }
+}
+
+function delFile(id){
+  const f = state.files.find(x=>x.id===id);
+  state.files = state.files.filter(x=>x.id!==id);
+  if(f?.active && state.vpnState==='on') disconnect();
+  renderFiles(); updateTDot();
+  toast('Removido','err');
+}
+
+function viewFile(id){
+  const f = state.files.find(x=>x.id===id);
+  if(!f) return;
+  let content = f.raw || '# Configuração manual\n';
+  content += `\n# --- Resumo ---`;
+  content += `\n# Host:    ${f.host||'—'}`;
+  content += `\n# Porta:   ${f.port||'22'}`;
+  content += `\n# User:    ${f.user||'root'}`;
+  content += `\n# Auth:    ${f.authType||'password'}`;
+  if(f.authType==='password' && f.password) content += `\n# Password: *** (definida)`;
+  if(f.authType==='keyfile'  && f.privKey)  content += `\n# Chave:   *** (carregada)`;
+  if(f.payload) content += `\n# Payload: ${f.payload}`;
+  document.getElementById('modalBody').textContent = content;
+  document.getElementById('modalBg').classList.add('open');
+}
+
+function updateTDot(){
+  document.getElementById('tdot').classList.toggle('show', state.files.length>0);
+}
+function closeModal(e){
+  if(!e||e.target===document.getElementById('modalBg'))
+    document.getElementById('modalBg').classList.remove('open');
+}
+
+// ── Manual config (ATUALIZADO com autenticação) ──
+function saveManual(){
+  const host = document.getElementById('mHost').value.trim();
+  if(!host){ toast('Host é obrigatório','err'); return; }
+
+  const port    = document.getElementById('mPort').value.trim() || '22';
+  const user    = document.getElementById('mUser').value.trim() || 'root';
+  const type    = document.getElementById('mType').value;
+  const uuid    = document.getElementById('mUUID').value.trim();
+  const payload = document.getElementById('mPayload').value.trim();
+  const authType= state.authType;
+
+  // Recolher credenciais conforme tipo
+  let password = '';
+  let privKey  = '';
+  let keyPass  = '';
+
+  if(authType==='password'){
+    password = document.getElementById('mPassword').value;
+    if(!password){ toast('Introduza a password SSH','err'); return; }
+  } else if(authType==='keyfile'){
+    privKey = document.getElementById('mPrivKey').value.trim();
+    keyPass = document.getElementById('mKeyPass').value;
+    if(!privKey){ toast('Cole ou carregue a chave privada','err'); return; }
+  }
+  // 'none' não precisa de verificação
+
+  const name = `${host}_${port}.${type}`;
+  addFile({name, size:'manual', type, host, port, user, uuid, payload, authType, password, privKey, keyPass,
+           raw:`# Config manual\nhost=${host}\nport=${port}\nuser=${user}\n${payload?'payload='+payload:''}`,
+           manual:true});
+  toast('Configuração guardada!','ok');
+
+  // Limpar campos
+  ['mHost','mPort','mUUID','mPayload','mPassword','mPrivKey','mKeyPass'].forEach(id=>{
+    document.getElementById(id).value='';
+  });
+  document.getElementById('mUser').value='root';
+}
+
+// ── VPN connect / disconnect ──
+function getActiveConn(){
+  const a = state.files.find(f=>f.active) || state.files[0];
+  if(!a) return null;
+  return {host:a.host||'vpn.tecknet.io', port:a.port||'22', payload:a.payload||'',
+          name:a.name, user:a.user||'root', authType:a.authType||'password',
+          hasPassword:!!a.password, hasKey:!!a.privKey};
+}
+
+function updateVpnInfo(cfg){
+  document.getElementById('vpnSrv').textContent=`Host: ${cfg.host}:${cfg.port}`;
+  document.getElementById('activePill').classList.add('show');
+  document.getElementById('pillName').textContent=cfg.name||cfg.host;
+
+  // Mostrar badge de autenticação
+  const badge    = document.getElementById('authBadge');
+  const badgeTxt = document.getElementById('authBadgeTxt');
+  badge.style.display = 'inline-flex';
+  if(cfg.authType==='keyfile'&&cfg.hasKey){
+    badge.className='auth-badge key-auth';
+    badgeTxt.textContent='Chave Privada';
+  } else if(cfg.authType==='password'&&cfg.hasPassword){
+    badge.className='auth-badge pass-auth';
+    badgeTxt.textContent='Password';
+  } else if(cfg.authType==='none'){
+    badge.className='auth-badge';
+    badgeTxt.textContent='Sem Auth';
+  } else {
+    badge.className='auth-badge';
+    badgeTxt.textContent='Sem Credenciais';
+  }
+}
+
+function doConnect(){
+  if(state.vpnState==='connecting') return;
+  if(state.vpnState==='on'){ disconnect(); return; }
+
+  const conn = getActiveConn();
+  if(!conn){ toast('Adicione uma configuração no separador Tunnel','err'); return; }
+
+  state.vpnState='connecting';
+  const orb       = document.getElementById('orbBody');
+  const statusDiv = document.getElementById('vpnStatus');
+  const btn       = document.getElementById('connBtn');
+  const btnIcon   = document.getElementById('connBtnIcon');
+  const btnTxt    = document.getElementById('connBtnTxt');
+
+  orb.classList.add('connecting');
+  statusDiv.textContent='A CONECTAR...'; statusDiv.className='vpn-status connecting';
+  btnTxt.textContent='ESTABELECENDO…'; btnIcon.className='fas fa-spinner fa-spin'; btn.disabled=true;
+  document.getElementById('vpnProto').textContent='Proto: '+state.proto;
+  document.getElementById('vpnSrv').textContent='Host: '+conn.host+':'+conn.port;
+
+  // Mensagem de autenticação dinâmica
+  let authMsg='';
+  if(conn.authType==='keyfile'&&conn.hasKey)       authMsg=`<span class="t-ok">[AUTH] Chave privada carregada ✓</span>`;
+  else if(conn.authType==='password'&&conn.hasPassword) authMsg=`<span class="t-ok">[AUTH] Password definida ✓</span>`;
+  else if(conn.authType==='none')                  authMsg=`<span class="t-inf">[AUTH] Sem autenticação</span>`;
+  else                                              authMsg=`<span class="t-err">[AUTH] Sem credenciais — verifique a config!</span>`;
+
+  const steps=[
+    [300,  `<span class="t-ps">tecknet@vpn</span>:~$ connect --proto ${state.proto} --host ${conn.host} --port ${conn.port} --user ${conn.user}`],
+    [800,  `<span class="t-inf">[20%]</span> <span class="t-dim">Resolvendo ${conn.host}...</span>`],
+    [1300, authMsg],
+    [1800, `<span class="t-inf">[50%]</span> <span class="t-dim">Handshake ${state.proto}/TLS...</span>`],
+    [2200, `<span class="t-inf">[75%]</span> <span class="t-dim">Perfil: ${conn.name}</span>`],
+    [2500, conn.payload?`<span class="t-ok">[88%] Payload injetado ✓</span>`:`<span class="t-dim">[88%] sem payload</span>`],
+    [3000, `<span class="t-ok">[100%] Túnel ${state.proto} ativo → ${conn.host}</span>`],
+  ];
+  steps.forEach(([delay,html])=>setTimeout(()=>termLine(html),delay));
+
+  setTimeout(()=>{
+    state.vpnState='on';
+    orb.classList.remove('connecting'); orb.classList.add('connected');
+    document.getElementById('orbIcon').innerHTML='<i class="fas fa-shield-halved"></i>';
+    document.getElementById('orbLbl').textContent='ON';
+    statusDiv.textContent='CONECTADO'; statusDiv.className='vpn-status connected';
+    btnTxt.textContent='DESLIGAR'; btnIcon.className='fas fa-power-off';
+    btn.disabled=false; btn.classList.add('connected');
+    document.getElementById('connBadge').classList.add('live');
+    document.getElementById('connLabel').textContent='ONLINE';
+    document.getElementById('hdrTimer').classList.add('live');
+    const f = state.files.find(f=>f.active)||state.files[0];
+    if(f) updateVpnInfo(f);
+    startTimer(); startStats();
+    toast('Conectado via '+state.proto,'ok');
+  }, 3500);
+}
+
+function disconnect(){
+  if(state.vpnState==='off') return;
+  state.vpnState='off';
+  stopTimer(); stopStats();
+  const orb = document.getElementById('orbBody');
+  orb.classList.remove('connected','connecting');
+  document.getElementById('orbIcon').innerHTML='<i class="fas fa-lock"></i>';
+  document.getElementById('orbLbl').textContent='LIGAR';
+  const statusDiv = document.getElementById('vpnStatus');
+  statusDiv.textContent='DESCONECTADO'; statusDiv.className='vpn-status';
+  document.getElementById('connBtnTxt').textContent='CONECTAR';
+  document.getElementById('connBtnIcon').className='fas fa-plug';
+  const btn = document.getElementById('connBtn');
+  btn.disabled=false; btn.classList.remove('connected');
+  document.getElementById('connBadge').classList.remove('live');
+  document.getElementById('connLabel').textContent='OFFLINE';
+  document.getElementById('hdrTimer').classList.remove('live');
+  document.getElementById('hdrTimer').textContent='—';
+  document.getElementById('activePill').classList.remove('show');
+  document.getElementById('authBadge').style.display='none';
+  ['st0','st1','st2','st3'].forEach((id,i)=>{
+    document.getElementById(id).textContent=['0 B/s','0 B/s','— ms','0 MB'][i];
+  });
+  toast('Desconectado','err');
+  termLine(`<span class="t-err">[!!] Desconectado pelo utilizador</span>`);
+}
+
+function startTimer(){
+  clearInterval(state.timerIv); state.timer=0;
+  state.timerIv=setInterval(()=>{
+    state.timer++;
+    const h=String(Math.floor(state.timer/3600)).padStart(2,'0');
+    const m=String(Math.floor((state.timer%3600)/60)).padStart(2,'0');
+    const s=String(state.timer%60).padStart(2,'0');
+    document.getElementById('hdrTimer').textContent=`${h}:${m}:${s}`;
+  },1000);
+}
+function stopTimer(){ clearInterval(state.timerIv); state.timerIv=null; }
+
+function startStats(){
+  clearInterval(state.statsIv); state.totalBytes=0;
+  state.statsIv=setInterval(()=>{
+    const down=rand(100,900), up=rand(30,280);
+    state.totalBytes+=down;
+    const fmt=v=>v>=1048576?`${(v/1048576).toFixed(1)} MB/s`:v>=1024?`${(v/1024).toFixed(1)} KB/s`:`${v} B/s`;
+    document.getElementById('st0').textContent=fmt(down);
+    document.getElementById('st1').textContent=fmt(up);
+    document.getElementById('st2').textContent=`${rand(10,50)} ms`;
+    const tb=state.totalBytes;
+    document.getElementById('st3').textContent=tb>=1048576?`${(tb/1048576).toFixed(2)} MB`:`${Math.round(tb/1024)} KB`;
+  },1300);
+}
+function stopStats(){ clearInterval(state.statsIv); state.statsIv=null; }
+
+// ── Terminal ──
+function termLine(html){
+  const t=document.getElementById('terminal');
+  if(!t) return;
+  const div=document.createElement('div'); div.innerHTML=html; t.appendChild(div);
+  while(t.children.length>60) t.removeChild(t.firstChild);
+  t.scrollTop=t.scrollHeight;
+}
+
+function runTool(tool){
+  const host=document.getElementById('tTarget').value.trim()||(getActiveConn()?.host||'8.8.8.8');
+  if(tool==='clear'){
+    document.getElementById('terminal').innerHTML='';
+    termLine(`<span class="t-ps">tecknet@vpn</span>:~$ <span class="t-dim">terminal limpo</span>`);
+    return;
+  }
+  termLine(`<span class="t-ps">tecknet@vpn</span>:~$ ${tool} ${host}`);
+  const mock={
+    ping:  [()=>`<span class="t-ok">64 bytes de ${randIP()}: icmp_seq=1 ttl=64 time=${rand(8,75)}ms</span>`,
+            ()=>`<span class="t-ok">64 bytes de ${randIP()}: icmp_seq=2 ttl=64 time=${rand(8,75)}ms</span>`,
+            ()=>`<span class="t-dim">3 pacotes enviados, 3 recebidos, 0% perda</span>`],
+    dns:   [()=>`<span class="t-ok">${host}. A → ${randIP()}</span>`,
+            ()=>`<span class="t-dim">TTL: ${rand(60,3600)}s  Servidor: 8.8.8.8</span>`],
+    trace: [()=>`<span class="t-ok"> 1  ${randIP()}  ${rand(1,5)} ms</span>`,
+            ()=>`<span class="t-ok"> 2  ${randIP()}  ${rand(5,20)} ms</span>`,
+            ()=>`<span class="t-ok"> 3  ${randIP()}  ${rand(10,50)} ms</span>`,
+            ()=>`<span class="t-dim"> … mais ${rand(4,12)} hops até ${host}</span>`],
+    myip:  [()=>state.vpnState==='on'
+              ?`<span class="t-ok">IP Mascarado (VPN): ${state.vpnIP}</span>`
+              :`<span class="t-err">IP Exposto: ${state.fakeIP}</span>`],
+    port:  [()=>`<span class="t-ok"> 22/tcp   ABERTA   ssh</span>`,
+            ()=>`<span class="t-err"> 80/tcp   FILTRADA http</span>`,
+            ()=>`<span class="t-dim">443/tcp   filtrado https</span>`],
+    speed: [()=>`<span class="t-inf">A testar velocidade...</span>`,
+            ()=>`<span class="t-ok">Download: ${rand(15,120)} Mbps</span>`,
+            ()=>`<span class="t-ok">Upload:   ${rand(8,40)} Mbps</span>`,
+            ()=>`<span class="t-dim">Latência: ${rand(5,50)} ms</span>`],
+    sshcheck:[()=>`<span class="t-inf">Conectando ${host}:22...</span>`,
+              ()=>`<span class="t-ok">SSH banner: OpenSSH_${rand(7,9)}.${rand(0,9)}</span>`,
+              ()=>state.vpnState==='on'
+                ?`<span class="t-ok">✓ VPN ativa — IP mascarado</span>`
+                :`<span class="t-err">✗ VPN desligada — IP exposto</span>`],
+  };
+  const lines=mock[tool]||[()=>`<span class="t-dim">comando: ${tool} concluído</span>`];
+  lines.forEach((fn,i)=>setTimeout(()=>termLine(fn()),200+i*300));
+}
+
+function runCustom(){
+  const h=document.getElementById('tTarget').value.trim();
+  if(!h){ toast('Insira um host ou IP','err'); return; }
+  runTool('ping');
+}
+
+// ── Export / Import (AES-256-GCM) ──
+async function exportConfigs(){
+  if(state.files.length===0){ toast('Nenhuma configuração para exportar','err'); return; }
+  const password=prompt('🔐 Defina uma senha para proteger o arquivo:');
+  if(!password) return;
+  // Não exportar chaves privadas em texto simples — substituir por indicador
+  const data=state.files.map(({id,...f})=>{
+    const safe={...f};
+    if(safe.password) safe.password='__encrypted__';
+    if(safe.privKey)  safe.privKey='__keyfile_present__';
+    if(safe.keyPass)  safe.keyPass='__encrypted__';
+    return safe;
+  });
+  const json=JSON.stringify(data);
+  try{
+    const enc=new TextEncoder();
+    const km=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveKey']);
+    const salt=crypto.getRandomValues(new Uint8Array(16));
+    const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:120000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},true,['encrypt']);
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(json));
+    const out=new Uint8Array(16+12+encrypted.byteLength);
+    out.set(salt,0); out.set(iv,16); out.set(new Uint8Array(encrypted),28);
+    const blob=new Blob([out],{type:'application/octet-stream'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='tecknet_backup.tcknet'; a.click();
+    URL.revokeObjectURL(a.href);
+    toast(`Exportado ${state.files.length} config(s)`,'ok');
+  }catch(e){ toast('Erro ao exportar: '+e.message,'err'); }
+}
+
+async function importConfigs(){
+  const password=prompt('🔐 Digite a senha do arquivo exportado:');
+  if(!password) return;
+  const input=document.createElement('input'); input.type='file'; input.accept='.tcknet';
+  input.onchange=async e=>{
+    const file=e.target.files[0]; if(!file) return;
+    try{
+      const buf=await file.arrayBuffer();
+      const data=new Uint8Array(buf);
+      const salt=data.slice(0,16), iv=data.slice(16,28), encrypted=data.slice(28);
+      const enc=new TextEncoder();
+      const km=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveKey']);
+      const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:120000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},true,['decrypt']);
+      const dec=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,encrypted);
+      const imported=JSON.parse(new TextDecoder().decode(dec));
+      if(!Array.isArray(imported)) throw new Error('Formato inválido');
+      const replace=confirm('Substituir configurações atuais?\n(Cancelar = mesclar)');
+      if(replace) state.files=[];
+      imported.forEach(cfg=>{ cfg.id=uid(); cfg.active=false; state.files.push(cfg); });
+      renderFiles(); updateTDot();
+      toast(`Importado ${imported.length} config(s)`,'ok');
+    }catch(err){ toast('Falha: senha incorreta ou arquivo corrompido','err'); }
+  };
+  input.click();
+}
+
+// ── Drag & Drop ──
+(function initDZ(){
+  const dz=document.getElementById('dz');
+  const fi=document.getElementById('fInput');
+  if(!dz||!fi) return;
+  dz.addEventListener('click',()=>fi.click());
+  dz.addEventListener('dragover',e=>{ e.preventDefault(); dz.classList.add('over'); });
+  dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+  dz.addEventListener('drop',e=>{ e.preventDefault(); dz.classList.remove('over'); if(e.dataTransfer.files) loadFiles(e.dataTransfer.files); });
+})();
+
+switchTab('vpn');
+</script>
+</body>
+</html>
